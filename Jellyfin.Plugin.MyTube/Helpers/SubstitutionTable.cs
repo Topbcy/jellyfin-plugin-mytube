@@ -4,7 +4,7 @@ namespace Jellyfin.Plugin.MyTube.Helpers;
 
 public class SubstitutionTable : Dictionary<string, string>
 {
-    private SubstitutionTable() : base(StringComparer.OrdinalIgnoreCase)
+    public SubstitutionTable() : base(StringComparer.OrdinalIgnoreCase)
     {
     }
 
