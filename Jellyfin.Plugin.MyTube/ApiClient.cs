@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using System.Web;
 using Jellyfin.Plugin.MyTube.Metadata;
 #if __EMBY__
@@ -10,7 +11,7 @@ using MediaBrowser.Common.Net;
 
 namespace Jellyfin.Plugin.MyTube;
 
-public static class ApiClient
+public static partial class ApiClient
 {
     private const string ActorInfoApi = "/v1/actors";
     private const string MovieInfoApi = "/v1/movies";
@@ -21,24 +22,30 @@ public static class ApiClient
     private const string BackdropImageApi = "/v1/images/backdrop";
     private const string TranslateApi = "/v1/translate";
 
+    [GeneratedRegex("^https?://", RegexOptions.IgnoreCase)]
+    private static partial Regex ServerUrlRegex();
+
     private static string ComposeUrl(string path, NameValueCollection nv)
     {
         var query = HttpUtility.ParseQueryString(string.Empty);
         foreach (string key in nv) query.Add(key, nv.Get(key));
 
+        // Require an http(s) scheme.
+        var server = Plugin.Instance.Configuration.Server;
+        if (!ServerUrlRegex().IsMatch(server ?? string.Empty))
+            throw new InvalidOperationException($"Server url '{server}' does not match {ServerUrlRegex()}");
+
         // Build URL
-        var uriBuilder = new UriBuilder(Plugin.Instance.Configuration.Server)
-        {
-            Path = path,
-            Query = query.ToString() ?? string.Empty
-        };
+        var uriBuilder = new UriBuilder(server);
+        uriBuilder.Path = $"{uriBuilder.Path.TrimEnd('/')}/{path.TrimStart('/')}";
+        uriBuilder.Query = query.ToString() ?? string.Empty;
         return uriBuilder.ToString();
     }
 
     private static string ComposeImageApiUrl(string path, string provider, string id, string url = default,
         double ratio = -1, double position = -1, bool auto = false, string badge = default)
     {
-        return ComposeUrl(Path.Combine(path, provider, id), new NameValueCollection
+        return ComposeUrl($"{path}/{provider}/{id}", new NameValueCollection
         {
             { "url", url },
             { "ratio", ratio.ToString("R", CultureInfo.InvariantCulture) },
@@ -51,7 +58,7 @@ public static class ApiClient
 
     private static string ComposeInfoApiUrl(string path, string provider, string id, bool lazy)
     {
-        return ComposeUrl(Path.Combine(path, provider, id), new NameValueCollection
+        return ComposeUrl($"{path}/{provider}/{id}", new NameValueCollection
         {
             { "lazy", lazy.ToString() }
         });
@@ -121,7 +128,7 @@ public static class ApiClient
     public static async Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken)
 #endif
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("User-Agent", DefaultUserAgent);
         var response = await HttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 #if __EMBY__
