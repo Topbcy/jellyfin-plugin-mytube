@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Topbcy/jellyfin-plugin-mytube/refs/heads/main/Jellyfin.Plugin.MyTube/thumb.png",
     "versions": [
       {
+        "checksum": "FF41D5F191906724B4694EDC6F95CD5A",
+        "changelog": "Auto Released by Actions",
+        "targetAbi": "12.0.0",
+        "sourceUrl": "https://github.com/Topbcy/jellyfin-plugin-mytube/releases/download/v2026.1129.1033.0/Jellyfin.MyTube@v2026.1129.1033.0.zip",
+        "timestamp": "2026-11-29T10:00:35Z",
+        "version": "2026.1129.1033.0"
+      },
+      {
         "checksum": "CD4F7B0C2F0DCE177E42E81E17BCE782",
         "changelog": "Auto Released by Actions",
         "targetAbi": "12.0.0",
